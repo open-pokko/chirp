@@ -1,30 +1,35 @@
-# Pokko Chirp
+<p align="center">
+  <img src="docs/banner.png" alt="Pokko Chirp: a voice for your Poks, and ears" width="100%">
+</p>
 
-**A voice for your [Poks](https://github.com/open-pokko/open-pokko), and ears.** They speak French out loud and understand when you talk to them. Free, and nothing leaves your machine.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff7a59?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Python-stdlib%20server-ffc05c?style=flat-square" alt="Python">
+  <img src="https://img.shields.io/badge/GPU-not%20needed-5fd6a0?style=flat-square" alt="No GPU needed">
+  <img src="https://img.shields.io/badge/status-early-8aa4ff?style=flat-square" alt="Early stage">
+</p>
 
-Chirp is a small server with the same API as OpenAI's audio endpoints, so anything that knows that API can use it, not only Open-Pokko.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#voices">Voices</a> ·
+  <a href="#api">API</a> ·
+  <a href="#settings">Settings</a>
+</p>
+
+---
+
+**Chirp** lets your [Poks](https://github.com/open-pokko/open-pokko) speak French out loud and understand when you talk to them. It is free, it runs on your own machine, and nothing is sent to anyone.
+
+It is a small server with the same API as OpenAI's audio endpoints, so anything that knows that API can use it, not only Open-Pokko.
 
 | | |
 |---|---|
 | Idle | about 30 MB of memory (Docker image: 870 MB on disk) |
 | While talking | 400 to 700 MB, freed after 5 idle minutes |
-| First start | downloads the models it needs (about 100 MB per voice engine and 150 MB for hearing) |
-| Speed (a modest laptop CPU) | Piper: faster than real time by far. Kokoro: about 3x faster than real time |
+| First start | downloads the models it needs (about 100 MB per voice engine, 150 MB for hearing) |
+| Speed on a modest laptop CPU | Piper: much faster than real time. Kokoro: about 3x faster than real time |
 
-## Voices
-
-| Voice | Engine | |
-|---|---|---|
-| `kokoro:ff_siwis` | Kokoro | the most natural, the default |
-| `piper:jessica`, `piper:pierre` | Piper | one woman, one man |
-| `piper:tom` | Piper | a man |
-| `piper:siwis` | Piper | lighter than Kokoro's |
-
-Give your Poks different voices and you can tell them apart with your eyes closed.
-
-Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`base` by default, set `CHIRP_WHISPER=tiny` to go lighter).
-
-## Run it
+## Quick start
 
 With Docker:
 
@@ -39,7 +44,20 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python server.py
 ```
 
-Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`.
+Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. The microphone and speaker buttons appear in every chat, and each Pok gets its own voice in its settings.
+
+## Voices
+
+| Voice | Engine | |
+|---|---|---|
+| `kokoro:ff_siwis` | Kokoro | the most natural, the default |
+| `piper:jessica`, `piper:pierre` | Piper | one woman, one man |
+| `piper:tom` | Piper | a man |
+| `piper:siwis` | Piper | lighter than Kokoro's |
+
+Give your Poks different voices and you can tell them apart with your eyes closed.
+
+Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`base` by default, `CHIRP_WHISPER=tiny` to go lighter).
 
 ## API
 
@@ -62,6 +80,14 @@ An unknown voice name (« alloy ») falls back to the default, so apps written f
 | `CHIRP_WHISPER` | `base` | `tiny`, `base`, `small` |
 | `CHIRP_IDLE` | `300` | seconds before an unused model is unloaded |
 
-There is no HTTPS here: to reach it from outside, use a reverse proxy or a VPN.
+There is no HTTPS here: to reach it from outside, use a reverse proxy or a VPN. Set a `CHIRP_TOKEN` if the port is open to your network.
+
+## Development
+
+```sh
+python test_chirp.py     # starts a server, checks every voice by listening to it with Whisper
+```
+
+## Credits
 
 MIT license. The voices are the work of their authors: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) and [Piper voices](https://huggingface.co/rhasspy/piper-voices) (see each voice's card).
