@@ -1,0 +1,18 @@
+services:
+  chirp:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Only this machine. Remove "127.0.0.1:" to reach it from your network.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - chirp-models:/models
+    environment:
+      # Optional password. If you set one, give the same one to Open-Pokko.
+      - CHIRP_TOKEN=${CHIRP_TOKEN:-}
+      # tiny is lighter and faster, base understands better, small is best (and heavier).
+      - CHIRP_WHISPER=${CHIRP_WHISPER:-base}
+    mem_limit: 1g
+
+volumes:
+  chirp-models:
