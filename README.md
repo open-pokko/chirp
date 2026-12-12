@@ -57,7 +57,7 @@ Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. 
 
 Give your Poks different voices and you can tell them apart with your eyes closed.
 
-Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`small` by default). Send the names you use in the `prompt` field and they are spelled right.
+Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`small` by default). Send the names you use in the `prompt` field and they are spelled right. With `quick=1` the `base` model answers much faster, which is enough to spot a wake phrase.
 
 ## API
 

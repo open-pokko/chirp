@@ -170,19 +170,21 @@ def speak(text, voice_id, speed):
         return out.getvalue()
 
 
-def listen(audio, language, prompt=None):
+def listen(audio, language, prompt=None, quick=False):
     from faster_whisper import WhisperModel
 
     with models.work:
-        whisper = models.get("whisper", lambda: WhisperModel(WHISPER, device="cpu", compute_type="int8", download_root=str(DIR / "whisper")))
+        # "quick" only has to spot a wake phrase while the person is still talking: a small, fast model.
+        name, size = ("whisper-quick", "base") if quick else ("whisper", WHISPER)
+        whisper = models.get(name, lambda: WhisperModel(size, device="cpu", compute_type="int8", download_root=str(DIR / "whisper")))
         with tempfile.NamedTemporaryFile(suffix=".audio") as file:
             file.write(audio)
             file.flush()
             # The prompt is the OpenAI field: names and words the speaker is likely to use.
-            segments, _ = whisper.transcribe(file.name, language=language or None, beam_size=5, vad_filter=True,
+            segments, _ = whisper.transcribe(file.name, language=language or None, beam_size=1 if quick else 5, vad_filter=True,
                                              condition_on_previous_text=False, initial_prompt=(prompt or "")[:600] or None)
             text = " ".join(s.text.strip() for s in segments).strip()
-        models.touch("whisper")
+        models.touch(name)
         return text
 
 
@@ -248,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
                 fields, audio = form(self.headers.get("Content-Type", ""), body)
                 if not audio:
                     return self.send(400, {"error": "missing file"})
-                return self.send(200, {"text": listen(audio, fields.get("language"), fields.get("prompt"))})
+                return self.send(200, {"text": listen(audio, fields.get("language"), fields.get("prompt"), fields.get("quick") == "1")})
         except (ValueError, KeyError, json.JSONDecodeError) as error:
             return self.send(400, {"error": str(error)})
         except Exception as error:  # a broken model must not take the server down
