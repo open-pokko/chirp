@@ -10,8 +10,9 @@ services:
     environment:
       # Optional password. If you set one, give the same one to Open-Pokko.
       - CHIRP_TOKEN=${CHIRP_TOKEN:-}
-      # tiny is lighter and faster, base understands better, small is best (and heavier).
-      - CHIRP_WHISPER=${CHIRP_WHISPER:-base}
+      # small understands well (~700 MB of RAM); base or tiny are lighter but make many more mistakes;
+      # turbo is the most accurate, but needs ~1.7 GB and is several times slower on a CPU.
+      - CHIRP_WHISPER=${CHIRP_WHISPER:-small}
     mem_limit: 1g
 
 volumes:
