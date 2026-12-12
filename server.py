@@ -26,7 +26,7 @@ from pathlib import Path
 DIR = Path(os.environ.get("CHIRP_DIR", Path.home() / ".cache" / "pokko-chirp"))
 LISTEN = os.environ.get("CHIRP_LISTEN", "127.0.0.1:8000")
 TOKEN = os.environ.get("CHIRP_TOKEN", "")
-WHISPER = os.environ.get("CHIRP_WHISPER", "base")
+WHISPER = os.environ.get("CHIRP_WHISPER", "small")
 IDLE = int(os.environ.get("CHIRP_IDLE", "300"))
 MAX_BODY = 25 * 1024 * 1024
 MAX_TEXT = 4000
@@ -170,7 +170,7 @@ def speak(text, voice_id, speed):
         return out.getvalue()
 
 
-def listen(audio, language):
+def listen(audio, language, prompt=None):
     from faster_whisper import WhisperModel
 
     with models.work:
@@ -178,7 +178,9 @@ def listen(audio, language):
         with tempfile.NamedTemporaryFile(suffix=".audio") as file:
             file.write(audio)
             file.flush()
-            segments, _ = whisper.transcribe(file.name, language=language or None, beam_size=1, vad_filter=True)
+            # The prompt is the OpenAI field: names and words the speaker is likely to use.
+            segments, _ = whisper.transcribe(file.name, language=language or None, beam_size=5, vad_filter=True,
+                                             condition_on_previous_text=False, initial_prompt=(prompt or "")[:600] or None)
             text = " ".join(s.text.strip() for s in segments).strip()
         models.touch("whisper")
         return text
@@ -246,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
                 fields, audio = form(self.headers.get("Content-Type", ""), body)
                 if not audio:
                     return self.send(400, {"error": "missing file"})
-                return self.send(200, {"text": listen(audio, fields.get("language"))})
+                return self.send(200, {"text": listen(audio, fields.get("language"), fields.get("prompt"))})
         except (ValueError, KeyError, json.JSONDecodeError) as error:
             return self.send(400, {"error": str(error)})
         except Exception as error:  # a broken model must not take the server down

@@ -57,7 +57,7 @@ Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. 
 
 Give your Poks different voices and you can tell them apart with your eyes closed.
 
-Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`base` by default, `CHIRP_WHISPER=tiny` to go lighter).
+Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`small` by default). Send the names you use in the `prompt` field and they are spelled right.
 
 ## API
 
@@ -77,10 +77,20 @@ An unknown voice name (« alloy ») falls back to the default, so apps written f
 | `CHIRP_LISTEN` | `127.0.0.1:8000` | address and port |
 | `CHIRP_TOKEN` | none | a password, sent as `Authorization: Bearer …` |
 | `CHIRP_DIR` | `~/.cache/pokko-chirp` | where models are kept |
-| `CHIRP_WHISPER` | `base` | `tiny`, `base`, `small` |
+| `CHIRP_WHISPER` | `small` | `tiny`, `base`, `small`, `turbo` |
 | `CHIRP_IDLE` | `300` | seconds before an unused model is unloaded |
 
 There is no HTTPS here: to reach it from outside, use a reverse proxy or a VPN. Set a `CHIRP_TOKEN` if the port is open to your network.
+
+### Choosing the hearing model
+
+Measured on a 12-core CPU with 14 short French sentences spoken by synthetic voices, with background noise. A real microphone and voice will give other numbers; the order should hold.
+
+| Model | Wrong words | Time per sentence | RAM |
+|---|---|---|---|
+| `base` | 28.5 % (no vocabulary, greedy) | 0.6 s | 380 MB |
+| `small` (default) | 8.8 % | 1.7 s | 680 MB |
+| `turbo` | 4.4 % | 6.6 s | 1.7 GB |
 
 ## Development
 
