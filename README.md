@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff7a59?style=flat-square" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Python-stdlib%20server-ffc05c?style=flat-square" alt="Python">
-  <img src="https://img.shields.io/badge/GPU-not%20needed-5fd6a0?style=flat-square" alt="No GPU needed">
-  <img src="https://img.shields.io/badge/status-early-8aa4ff?style=flat-square" alt="Early stage">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181c?style=flat-square&labelColor=35353b" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Python-stdlib%20server-18181c?style=flat-square&labelColor=35353b" alt="Python">
+  <img src="https://img.shields.io/badge/GPU-not%20needed-18181c?style=flat-square&labelColor=35353b" alt="No GPU needed">
+  <img src="https://img.shields.io/badge/status-early-18181c?style=flat-square&labelColor=35353b" alt="Early stage">
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python server.py
 ```
 
-Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. The microphone and speaker buttons appear in every chat, and each Pok gets its own voice in its settings.
+Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. The microphone button appears in every chat, reading aloud is in its **…** menu, and each Pok gets its own voice in its settings.
 
 ## Voices
 
