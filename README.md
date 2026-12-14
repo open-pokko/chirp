@@ -46,6 +46,13 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. The microphone button appears in every chat, reading aloud is in its **…** menu, and each Pok gets its own voice in its settings.
 
+> [!IMPORTANT]
+> Open-Pokko runs in Docker too? `127.0.0.1` is then its own container. Put both on the same network once, and use **`http://chirp:8000/v1`** instead:
+>
+> ```sh
+> docker network connect --alias chirp open-pokko_default chirp-chirp-1
+> ```
+
 ## Voices
 
 | Voice | Engine | |
