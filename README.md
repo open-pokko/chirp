@@ -109,6 +109,10 @@ Measured on a 12-core CPU with 14 short French sentences spoken by synthetic voi
 python test_chirp.py     # starts a server, checks every voice by listening to it with Whisper
 ```
 
+## Contributing
+
+Issues and pull requests are welcome: start with the [guide](https://github.com/open-pokko/.github/blob/main/CONTRIBUTING.md). Found a security problem? [Report it privately](https://github.com/open-pokko/.github/blob/main/SECURITY.md).
+
 ## Credits
 
 MIT license. The voices are the work of their authors: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) and [Piper voices](https://huggingface.co/rhasspy/piper-voices) (see each voice's card).
