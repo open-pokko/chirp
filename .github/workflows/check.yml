@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # The models are large: keep them from one run to the next.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: models
           key: models-${{ hashFiles('server.py') }}
