@@ -18,7 +18,7 @@
 
 ---
 
-**Chirp** lets your [Poks](https://github.com/open-pokko/open-pokko) speak French out loud and understand when you talk to them. It is free, it runs on your own machine, and nothing is sent to anyone.
+**Chirp** lets your [Poks](https://github.com/open-pokko/open-pokko) speak French and English out loud and understand when you talk to them. It is free, it runs on your own machine, and nothing is sent to anyone.
 
 It is a small server with the same API as OpenAI's audio endpoints, so anything that knows that API can use it, not only Open-Pokko.
 
@@ -44,7 +44,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python server.py
 ```
 
-Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. The microphone button appears in every chat, reading aloud is in its **…** menu, and each Pok gets its own voice in its settings.
+Then in Open-Pokko: **Settings → Voice**, address `http://127.0.0.1:8000/v1`. The microphone button appears in every chat, reading aloud is in its **…** menu, and each Pok gets its own voice in its settings.
 
 > [!IMPORTANT]
 > Open-Pokko runs in Docker too? `127.0.0.1` is then its own container. Put both on the same network once, and use **`http://chirp:8000/v1`** instead:
@@ -61,6 +61,10 @@ Then in Open-Pokko: **Réglages → Voix**, address `http://127.0.0.1:8000/v1`. 
 | `piper:jessica`, `piper:pierre` | Piper | one woman, one man |
 | `piper:tom` | Piper | a man |
 | `piper:siwis` | Piper | lighter than Kokoro's |
+| `kokoro:af_heart`, `kokoro:am_michael` | Kokoro | English, US: a woman, a man |
+| `kokoro:bf_emma`, `kokoro:bm_george` | Kokoro | English, UK: a woman, a man |
+
+The others speak French. In Open-Pokko, a Pok without a chosen voice gets one in your language.
 
 Give your Poks different voices and you can tell them apart with your eyes closed.
 
@@ -75,7 +79,7 @@ Hearing uses [Whisper](https://github.com/SYSTRAN/faster-whisper) (`small` by de
 | `GET /v1/voices` | the voices above |
 | `GET /health` | what is loaded right now |
 
-An unknown voice name (« alloy ») falls back to the default, so apps written for OpenAI work as they are.
+An unknown voice name (“alloy”) falls back to the default, so apps written for OpenAI work as they are.
 
 ## Settings
 

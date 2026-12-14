@@ -34,15 +34,21 @@ MAX_TEXT = 4000
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 PIPER = "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/"
 
-# id -> label, engine, and what it needs. The first one is the default.
+# id -> label, language, engine, and what it needs. The first one is the default.
 VOICES = {
-    "kokoro:ff_siwis": {"label": "Siwis (Kokoro, la plus naturelle)", "engine": "kokoro", "voice": "ff_siwis"},
-    "piper:jessica": {"label": "Jessica (Piper)", "engine": "piper", "model": "upmc/medium/fr_FR-upmc-medium", "speaker": 0},
-    "piper:pierre": {"label": "Pierre (Piper)", "engine": "piper", "model": "upmc/medium/fr_FR-upmc-medium", "speaker": 1},
-    "piper:tom": {"label": "Tom (Piper)", "engine": "piper", "model": "tom/medium/fr_FR-tom-medium", "speaker": None},
-    "piper:siwis": {"label": "Siwis (Piper, légère)", "engine": "piper", "model": "siwis/medium/fr_FR-siwis-medium", "speaker": None},
+    "kokoro:ff_siwis": {"label": "Siwis (Kokoro)", "lang": "fr", "engine": "kokoro", "voice": "ff_siwis"},
+    "piper:jessica": {"label": "Jessica (Piper)", "lang": "fr", "engine": "piper", "model": "upmc/medium/fr_FR-upmc-medium", "speaker": 0},
+    "piper:pierre": {"label": "Pierre (Piper)", "lang": "fr", "engine": "piper", "model": "upmc/medium/fr_FR-upmc-medium", "speaker": 1},
+    "piper:tom": {"label": "Tom (Piper)", "lang": "fr", "engine": "piper", "model": "tom/medium/fr_FR-tom-medium", "speaker": None},
+    "piper:siwis": {"label": "Siwis (Piper)", "lang": "fr", "engine": "piper", "model": "siwis/medium/fr_FR-siwis-medium", "speaker": None},
+    "kokoro:af_heart": {"label": "Heart (Kokoro, US)", "lang": "en", "engine": "kokoro", "voice": "af_heart"},
+    "kokoro:am_michael": {"label": "Michael (Kokoro, US)", "lang": "en", "engine": "kokoro", "voice": "am_michael"},
+    "kokoro:bf_emma": {"label": "Emma (Kokoro, UK)", "lang": "en", "engine": "kokoro", "voice": "bf_emma"},
+    "kokoro:bm_george": {"label": "George (Kokoro, UK)", "lang": "en", "engine": "kokoro", "voice": "bm_george"},
 }
 DEFAULT = "kokoro:ff_siwis"
+# The first letter of a Kokoro voice is its accent.
+ACCENTS = {"f": "fr-fr", "a": "en-us", "b": "en-gb"}
 
 
 def log(*parts):
@@ -149,7 +155,7 @@ def speak(text, voice_id, speed):
             kokoro = models.get("kokoro", lambda: Kokoro(str(fetch(KOKORO + "kokoro-v1.0.int8.onnx", DIR / "kokoro.onnx")), str(fetch(KOKORO + "voices-v1.0.bin", DIR / "kokoro-voices.bin"))))
             chunks, rate = [], 24000
             for part in pieces(text):
-                samples, rate = kokoro.create(part, voice=spec["voice"], speed=speed, lang="fr-fr")
+                samples, rate = kokoro.create(part, voice=spec["voice"], speed=speed, lang=ACCENTS[spec["voice"][0]])
                 chunks.append(pcm(samples))
             models.touch("kokoro")
             return wav(b"".join(chunks), rate)
@@ -231,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(401, {"error": "wrong or missing token"})
         if self.path in ("/v1/voices", "/voices"):
-            return self.send(200, {"voices": [{"id": key, "label": v["label"]} for key, v in VOICES.items()], "default": DEFAULT})
+            return self.send(200, {"voices": [{"id": key, "label": v["label"], "lang": v["lang"]} for key, v in VOICES.items()], "default": DEFAULT})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):

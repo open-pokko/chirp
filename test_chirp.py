@@ -24,9 +24,9 @@ def request(path, data=None, headers=None, token="secret-token-123"):
         return error.code, error.read(), error.headers
 
 
-def multipart(audio):
+def multipart(audio, language="fr"):
     edge = "----chirp"
-    parts = [f'--{edge}\r\nContent-Disposition: form-data; name="language"\r\n\r\nfr\r\n'.encode(), f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="voice.wav"\r\nContent-Type: audio/wav\r\n\r\n'.encode(), audio, f"\r\n--{edge}--\r\n".encode()]
+    parts = [f'--{edge}\r\nContent-Disposition: form-data; name="language"\r\n\r\n{language}\r\n'.encode(), f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="voice.wav"\r\nContent-Type: audio/wav\r\n\r\n'.encode(), audio, f"\r\n--{edge}--\r\n".encode()]
     return b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={edge}"}
 
 
@@ -45,11 +45,13 @@ try:
 
     # Each voice says a sentence, and Whisper must hear it. An unknown voice falls back to the default one.
     phrase = "Bonjour ! J'ai regardé ton agenda : tu as deux rendez-vous aujourd'hui, le premier à neuf heures trente."
-    for voice in ["kokoro:ff_siwis", "piper:pierre", "tom", "alloy"]:
+    english = "Hello! I had a look at your agenda: you have two meetings today, the first one at half past nine."
+    for voice in ["kokoro:ff_siwis", "piper:pierre", "tom", "alloy", "kokoro:af_heart", "george"]:
+        language = "en" if voice in ("kokoro:af_heart", "george") else "fr"
         t = time.time()
-        status, audio, headers = request("/v1/audio/speech", json.dumps({"input": phrase, "voice": voice}).encode(), {"Content-Type": "application/json"})
+        status, audio, headers = request("/v1/audio/speech", json.dumps({"input": english if language == "en" else phrase, "voice": voice}).encode(), {"Content-Type": "application/json"})
         assert status == 200 and len(audio) > 10_000, f"{voice}: {status} {audio[:200]}"
-        body, head = multipart(audio)
+        body, head = multipart(audio, language)
         status, text, _ = request("/v1/audio/transcriptions", body, head)
         heard = json.loads(text).get("text", "")
         print(f"{voice}: {headers['Content-Type']}, {len(audio) // 1024} KB in {time.time() - t:.1f}s, heard: {heard}", flush=True)
