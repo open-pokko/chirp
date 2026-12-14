@@ -37,19 +37,34 @@ try:
             break
         except OSError:
             time.sleep(0.2)
-    print("1. sans jeton:", request("/v1/voices", token="")[0], "| mauvais jeton:", request("/v1/voices", token="x")[0], "| /health libre:", urllib.request.urlopen(base + "/health").status)
-    voices = json.loads(request("/v1/voices")[1])
-    print("2. voix:", [v["id"] for v in voices["voices"]])
+    assert request("/v1/voices", token="")[0] == 401, "a request without the password must be refused"
+    assert request("/v1/voices", token="x")[0] == 401, "a wrong password must be refused"
+    assert urllib.request.urlopen(base + "/health").status == 200, "/health needs no password"
+    voices = [v["id"] for v in json.loads(request("/v1/voices")[1])["voices"]]
+    assert "kokoro:ff_siwis" in voices, voices
+
+    # Each voice says a sentence, and Whisper must hear it. An unknown voice falls back to the default one.
     phrase = "Bonjour ! J'ai regardé ton agenda : tu as deux rendez-vous aujourd'hui, le premier à neuf heures trente."
     for voice in ["kokoro:ff_siwis", "piper:pierre", "tom", "alloy"]:
         t = time.time()
         status, audio, headers = request("/v1/audio/speech", json.dumps({"input": phrase, "voice": voice}).encode(), {"Content-Type": "application/json"})
+        assert status == 200 and len(audio) > 10_000, f"{voice}: {status} {audio[:200]}"
         body, head = multipart(audio)
-        s2, text, _ = request("/v1/audio/transcriptions", body, head)
-        print(f"3. {voice}: {status} {headers['Content-Type']} {len(audio) // 1024} Ko en {time.time() - t:.1f}s | relu par Whisper: {json.loads(text)['text']}")
-    print("4. chargés:", json.loads(urllib.request.urlopen(base + "/health").read())["loaded"])
-    print("5. texte vide:", request("/v1/audio/speech", b'{"input": ""}', {"Content-Type": "application/json"})[0], "| JSON cassé:", request("/v1/audio/speech", b"{", {})[0], "| sans fichier:", request("/v1/audio/transcriptions", *multipart(b"")[:1], {"Content-Type": "multipart/form-data; boundary=x"})[0])
+        status, text, _ = request("/v1/audio/transcriptions", body, head)
+        heard = json.loads(text).get("text", "")
+        print(f"{voice}: {headers['Content-Type']}, {len(audio) // 1024} KB in {time.time() - t:.1f}s, heard: {heard}", flush=True)
+        assert status == 200 and "agenda" in heard.lower(), f"{voice}: {status} {text[:200]}"
+    assert json.loads(urllib.request.urlopen(base + "/health").read())["loaded"], "the models should still be loaded"
+
+    for what, status in {
+        "empty text": request("/v1/audio/speech", b'{"input": ""}', {"Content-Type": "application/json"})[0],
+        "broken JSON": request("/v1/audio/speech", b"{", {})[0],
+        "no file": request("/v1/audio/transcriptions", *multipart(b"")[:1], {"Content-Type": "multipart/form-data; boundary=x"})[0],
+    }.items():
+        assert 400 <= status < 500, f"{what}: {status}"
+
     time.sleep(55)
-    print("6. après 55 s sans parler, déchargés:", json.loads(urllib.request.urlopen(base + "/health").read())["loaded"] == [])
+    assert json.loads(urllib.request.urlopen(base + "/health").read())["loaded"] == [], "idle models must be dropped"
+    print("All good")
 finally:
     server.terminate()
