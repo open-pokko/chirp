@@ -1,5 +1,5 @@
 kokoro-onnx>=0.4.7
 piper-tts>=1.9.1
 faster-whisper>=1.2.1
-av>=14,<19
+av>=18.1.1,<19
 numpy
