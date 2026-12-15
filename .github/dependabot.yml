@@ -13,6 +13,10 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: pip
     directory: /
+    ignore:
+      # faster-whisper 1.2.1 does not work with av 19. Its next version will.
+      - dependency-name: av
+        versions: [">=19"]
     schedule:
       interval: monthly
     labels: [dependencies]
