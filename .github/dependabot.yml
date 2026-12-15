@@ -27,6 +27,10 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /
+    ignore:
+      # kokoro-onnx does not run on Python 3.14 yet.
+      - dependency-name: python
+        versions: [">=3.14"]
     schedule:
       interval: monthly
     labels: [dependencies]
