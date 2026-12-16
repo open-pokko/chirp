@@ -37,7 +37,13 @@ With Docker:
 docker compose up -d
 ```
 
-Without:
+Or the ready-made image, without cloning anything:
+
+```sh
+docker run -d --name chirp --restart unless-stopped -p 127.0.0.1:8000:8000 -v chirp-models:/models ghcr.io/open-pokko/chirp
+```
+
+Without Docker:
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
