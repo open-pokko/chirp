@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181c?style=flat-square&labelColor=35353b" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-18181c?style=flat-square&labelColor=35353b" alt="MITNC-1.0 license"></a>
   <img src="https://img.shields.io/badge/Python-stdlib%20server-18181c?style=flat-square&labelColor=35353b" alt="Python">
   <img src="https://img.shields.io/badge/GPU-not%20needed-18181c?style=flat-square&labelColor=35353b" alt="No GPU needed">
   <img src="https://img.shields.io/badge/status-early-18181c?style=flat-square&labelColor=35353b" alt="Early stage">
@@ -121,4 +121,4 @@ Issues and pull requests are welcome: start with the [guide](https://github.com/
 
 ## Credits
 
-MIT license. The voices are the work of their authors: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) and [Piper voices](https://huggingface.co/rhasspy/piper-voices) (see each voice's card).
+[MITNC-1.0](LICENSE): MIT-style terms for everyone except Anthropic, PBC. It is source-available, not an OSI-approved open source license. Third-party code keeps its own license, and versions published before this change stay under MIT. The voices are the work of their authors: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) and [Piper voices](https://huggingface.co/rhasspy/piper-voices) (see each voice's card).
