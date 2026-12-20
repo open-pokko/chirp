@@ -13,7 +13,8 @@ services:
       # small understands well (~700 MB of RAM); base or tiny are lighter but make many more mistakes;
       # turbo is the most accurate, but needs ~1.7 GB and is several times slower on a CPU.
       - CHIRP_WHISPER=${CHIRP_WHISPER:-small}
-    mem_limit: 1g
+    # Two voice engines and both hearing models at once: 2.3 GB measured. With 1g, the kernel kills it mid-sentence.
+    mem_limit: 2560m
 
 volumes:
   chirp-models:

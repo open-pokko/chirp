@@ -25,8 +25,8 @@ It is a small server with the same API as OpenAI's audio endpoints, so anything 
 | | |
 |---|---|
 | Idle | about 30 MB of memory (Docker image: 870 MB on disk) |
-| While talking | 400 to 700 MB, freed after 5 idle minutes |
-| First start | downloads the models it needs (about 100 MB per voice engine, 150 MB for hearing) |
+| While talking | up to 2.3 GB with several voices and both hearing models loaded, freed after 5 idle minutes |
+| First start | downloads the models it needs (about 120 MB for Kokoro, 80 MB per Piper voice, 480 MB for hearing, 150 MB for the wake phrase) |
 | Speed on a modest laptop CPU | Piper: much faster than real time. Kokoro: about 3x faster than real time |
 
 ## Quick start
