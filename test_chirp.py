@@ -13,6 +13,8 @@ import server as chirp
 # What needs no model.
 cut = chirp.pieces("x" * 600)
 assert "".join(cut) == "x" * 600 and max(map(len, cut)) <= 280, f"a text without spaces must be cut too: {[len(p) for p in cut]}"
+cut = chirp.pieces("1234567890 " * 100)
+assert max(map(len, cut)) <= 60, f"numbers are long to say, the pieces must be shorter: {[len(p) for p in cut]}"
 
 PORT = 8765
 folder = os.environ.get("CHIRP_DIR") or tempfile.mkdtemp()
@@ -28,6 +30,12 @@ def request(path, data=None, headers=None, token="secret-token-123"):
             return response.status, response.read(), response.headers
     except urllib.error.HTTPError as error:
         return error.code, error.read(), error.headers
+
+
+def memory(what):
+    """VmRSS, what the server holds now, or VmHWM, the most it ever held, in MB."""
+    with open(f"/proc/{server.pid}/status") as file:
+        return next(int(line.split()[1]) // 1024 for line in file if line.startswith(what))
 
 
 def multipart(audio, language="fr"):
@@ -48,6 +56,11 @@ try:
     assert urllib.request.urlopen(base + "/health").status == 200, "/health needs no password"
     voices = [v["id"] for v in json.loads(request("/v1/voices")[1])["voices"]]
     assert "kokoro:ff_siwis" in voices, voices
+
+    # A long list without a single full stop: Docker gives Chirp 1 GB, it must not need three.
+    status, audio, _ = request("/v1/audio/speech", json.dumps({"input": ("pommes poires bananes tomates " * 41)[:1200], "voice": "tom"}).encode())
+    print(f"a long list: {len(audio) // 1024} KB, {memory('VmHWM')} MB at most", flush=True)
+    assert status == 200 and memory("VmHWM") < 800, f"{status}, {memory('VmHWM')} MB"
 
     # Each voice says a sentence, and Whisper must hear it. An unknown voice falls back to the default one.
     phrase = "Bonjour ! J'ai regardé ton agenda : tu as deux rendez-vous aujourd'hui, le premier à neuf heures trente."

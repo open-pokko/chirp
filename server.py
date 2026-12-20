@@ -6,6 +6,7 @@ app that knows that API can use it. Models are fetched on first use, loaded only
 dropped again after a few idle minutes: when nobody talks, Chirp costs almost nothing.
 """
 
+import bisect
 import email.parser
 import email.policy
 import gc
@@ -130,17 +131,23 @@ def wav(data, rate):
     return out.getvalue()
 
 
+def heard(text):
+    """About how long a text is once read aloud: in « 1789 », each digit is a word."""
+    return len(text) + 4 * sum(c.isdigit() for c in text)
+
+
 def pieces(text, size=280):
     """Short stretches, cut at the end of a sentence: models read them better than a wall of text."""
     sentences = re.split(r"(?<=[.!?…])\s+", re.sub(r"\s+", " ", text).strip())
     out, current = [], ""
     for sentence in sentences:
-        while len(sentence) > size:
-            cut = sentence.rfind(" ", 0, size)
-            cut = cut if cut > 0 else size  # not a single space: cut anyway
+        while heard(sentence) > size:
+            most = bisect.bisect_right(range(len(sentence)), size, key=lambda n: heard(sentence[:n])) - 1
+            cut = sentence.rfind(" ", 0, most)
+            cut = cut if cut > 0 else most  # not a single space: cut anyway
             out.append(sentence[:cut])
             sentence = sentence[cut:].strip()
-        if current and len(current) + len(sentence) + 1 > size:
+        if current and heard(current) + heard(sentence) + 1 > size:
             out.append(current)
             current = ""
         current = f"{current} {sentence}".strip()
@@ -172,7 +179,11 @@ def speak(text, voice_id, speed):
         config = SynthesisConfig(speaker_id=spec["speaker"], length_scale=1 / speed, sentence_silence=0.15)
         out = io.BytesIO()
         with wave.open(out, "wb") as file:
-            piper.synthesize_wav(" ".join(pieces(text)), file, syn_config=config)
+            # Short pieces, one at a time: the memory Piper takes grows with the longest sentence it is given.
+            for number, part in enumerate(pieces(text, 150)):
+                if number:
+                    file.writeframes(bytes(2 * int(piper.config.sample_rate * 0.15)))
+                piper.synthesize_wav(part, file, syn_config=config, set_wav_format=not number)
         models.touch(f"piper:{name}")
         return out.getvalue()
 
