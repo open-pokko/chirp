@@ -7,6 +7,7 @@ dropped again after a few idle minutes: when nobody talks, Chirp costs almost no
 """
 
 import bisect
+import ctypes
 import email.parser
 import email.policy
 import gc
@@ -85,6 +86,15 @@ def fetch(url, target):
     return target
 
 
+def give_back():
+    """Python and the C library keep what they free, hundreds of MB here, unless asked to return it."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass  # not on Linux
+
+
 class Models:
     """What is loaded right now, and for how long it has been idle."""
 
@@ -110,10 +120,12 @@ class Models:
         while True:
             time.sleep(15)
             with self.lock:
-                for name in [n for n, (_, used) in self.loaded.items() if time.time() - used > IDLE]:
+                idle = [n for n, (_, used) in self.loaded.items() if time.time() - used > IDLE]
+                for name in idle:
                     log("unloading", name, "(idle)")
                     del self.loaded[name]
-                    gc.collect()
+                if idle:
+                    give_back()
 
 
 models = Models()

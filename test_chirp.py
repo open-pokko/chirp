@@ -130,6 +130,8 @@ try:
 
     time.sleep(55)
     assert json.loads(urllib.request.urlopen(base + "/health").read())["loaded"] == [], "idle models must be dropped"
+    print(f"idle again: {memory('VmRSS')} MB", flush=True)
+    assert memory("VmRSS") < 450, f"the memory must be given back too: {memory('VmRSS')} MB"
     print("All good")
 finally:
     server.terminate()
