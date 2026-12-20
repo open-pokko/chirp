@@ -136,7 +136,8 @@ def pieces(text, size=280):
     out, current = [], ""
     for sentence in sentences:
         while len(sentence) > size:
-            cut = sentence.rfind(" ", 0, size) or size
+            cut = sentence.rfind(" ", 0, size)
+            cut = cut if cut > 0 else size  # not a single space: cut anyway
             out.append(sentence[:cut])
             sentence = sentence[cut:].strip()
         if current and len(current) + len(sentence) + 1 > size:

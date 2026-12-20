@@ -8,6 +8,12 @@ import time
 import urllib.error
 import urllib.request
 
+import server as chirp
+
+# What needs no model.
+cut = chirp.pieces("x" * 600)
+assert "".join(cut) == "x" * 600 and max(map(len, cut)) <= 280, f"a text without spaces must be cut too: {[len(p) for p in cut]}"
+
 PORT = 8765
 folder = os.environ.get("CHIRP_DIR") or tempfile.mkdtemp()
 env = {**os.environ, "CHIRP_DIR": folder, "CHIRP_LISTEN": f"127.0.0.1:{PORT}", "CHIRP_TOKEN": "secret-token-123", "CHIRP_IDLE": "20"}
