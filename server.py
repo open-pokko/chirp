@@ -241,10 +241,20 @@ class Handler(BaseHTTPRequestHandler):
         return not TOKEN or hmac.compare_digest(given.encode(), TOKEN.encode())
 
     def body(self):
-        size = int(self.headers.get("Content-Length") or 0)
-        if size > MAX_BODY:
-            raise ValueError("too large")
-        return self.rfile.read(size)
+        """What was sent, or None once the refusal is answered. A refused body is read all the same:
+        left there, it would be taken for the next request of the same connection."""
+        size = self.headers.get("Content-Length") or "0"
+        if not size.isdecimal() or "Transfer-Encoding" in self.headers:
+            self.close_connection = True
+            return self.send(411, {"error": "a valid Content-Length is needed"})
+        left = int(size)
+        if self.allowed() and left <= MAX_BODY:
+            return self.rfile.read(left)
+        while left > 0 and (chunk := self.rfile.read(min(left, 1 << 16))):
+            left -= len(chunk)
+        if self.allowed():
+            return self.send(413, {"error": "too large"})
+        return self.send(401, {"error": "wrong or missing token"})
 
     def do_GET(self):
         if self.path == "/health":
@@ -256,10 +266,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
-        if not self.allowed():
-            return self.send(401, {"error": "wrong or missing token"})
+        body = self.body()
+        if body is None:
+            return
         try:
-            body = self.body()
             if self.path == "/v1/audio/speech":
                 data = json.loads(body)
                 text = str(data.get("input", "")).strip()

@@ -1,4 +1,5 @@
 """Run with the models downloaded (the first run fetches about 250 MB): python test_chirp.py"""
+import http.client
 import json
 import os
 import subprocess
@@ -75,6 +76,16 @@ try:
     assert request("/v1/voices", token="")[0] == 401, "a request without the password must be refused"
     assert request("/v1/voices", token="x")[0] == 401, "a wrong password must be refused"
     assert urllib.request.urlopen(base + "/health").status == 200, "/health needs no password"
+    # A refusal must not spoil what comes next on the same connection.
+    same = http.client.HTTPConnection("127.0.0.1", PORT, timeout=30)
+    for what, token, size, expected in (("a wrong password", "x", 100, 401), ("too large", "secret-token-123", chirp.MAX_BODY + 1, 413)):
+        same.request("POST", "/v1/audio/speech", b"x" * size, {"Authorization": f"Bearer {token}"})
+        response = same.getresponse()
+        assert response.status == expected and response.read(), f"{what}: {response.status}"
+        same.request("GET", "/health")
+        response = same.getresponse()
+        assert response.status == 200 and response.read(), f"after {what}: {response.status}"
+    same.close()
     voices = [v["id"] for v in json.loads(request("/v1/voices")[1])["voices"]]
     assert "kokoro:ff_siwis" in voices, voices
 
