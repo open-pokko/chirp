@@ -94,6 +94,18 @@ try:
     print(f"a long list: {len(audio) // 1024} KB, {memory('VmHWM')} MB at most", flush=True)
     assert status == 200 and memory("VmHWM") < 800, f"{status}, {memory('VmHWM')} MB"
 
+    # Three people ask for minutes of reading and leave: the next one must not wait for all of it.
+    long = json.dumps({"input": "Voici une phrase assez longue pour prendre du temps. " * 70, "voice": "kokoro:ff_siwis"}).encode()
+    for _ in range(3):
+        leaving = http.client.HTTPConnection("127.0.0.1", PORT)
+        leaving.request("POST", "/v1/audio/speech", long, {"Authorization": "Bearer secret-token-123"})
+        time.sleep(0.5)
+        leaving.close()
+    t = time.time()
+    status = request("/v1/audio/speech", b'{"input": "Bonjour.", "voice": "tom"}')[0]
+    print(f"after three people left: {time.time() - t:.1f}s", flush=True)
+    assert status == 200 and time.time() - t < 45, f"{status}, {time.time() - t:.0f}s of waiting for people who left"
+
     # Each voice says a sentence, and Whisper must hear it. An unknown voice falls back to the default one.
     phrase = "Bonjour ! J'ai regardé ton agenda : tu as deux rendez-vous aujourd'hui, le premier à neuf heures trente."
     english = "Hello! I had a look at your agenda: you have two meetings today, the first one at half past nine."

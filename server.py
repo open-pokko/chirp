@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -157,15 +158,22 @@ def pieces(text, size=280):
     return out + ([current] if current else [])
 
 
-def speak(text, voice_id, speed):
+class Gone(Exception):
+    """Whoever asked has hung up."""
+
+
+def speak(text, voice_id, speed, check=lambda: None):
+    """`check` is called before each piece, and raises Gone when nobody waits for the rest."""
     spec = VOICES[voice_id]
     with models.work:
+        check()
         if spec["engine"] == "kokoro":
             from kokoro_onnx import Kokoro
 
             kokoro = models.get("kokoro", lambda: Kokoro(str(fetch(KOKORO + "kokoro-v1.0.int8.onnx", DIR / "kokoro.onnx")), str(fetch(KOKORO + "voices-v1.0.bin", DIR / "kokoro-voices.bin"))))
             chunks, rate = [], 24000
             for part in pieces(text):
+                check()
                 samples, rate = kokoro.create(part, voice=spec["voice"], speed=speed, lang=ACCENTS[spec["voice"][0]])
                 chunks.append(pcm(samples))
             models.touch("kokoro")
@@ -184,6 +192,7 @@ def speak(text, voice_id, speed):
         with wave.open(out, "wb") as file:
             # Short pieces, one at a time: the memory Piper takes grows with the longest sentence it is given.
             for number, part in enumerate(pieces(text, 150)):
+                check()
                 if number:
                     file.writeframes(bytes(2 * int(piper.config.sample_rate * 0.15)))
                 piper.synthesize_wav(part, file, syn_config=config, set_wav_format=not number)
@@ -191,10 +200,11 @@ def speak(text, voice_id, speed):
         return out.getvalue()
 
 
-def listen(audio, language, prompt=None, quick=False):
+def listen(audio, language, prompt=None, quick=False, check=lambda: None):
     from faster_whisper import WhisperModel
 
     with models.work:
+        check()
         # "quick" only has to spot a wake phrase while the person is still talking: a small, fast model.
         name, size = ("whisper-quick", "base") if quick else ("whisper", WHISPER)
         whisper = models.get(name, lambda: WhisperModel(size, device="cpu", compute_type="int8", download_root=str(DIR / "whisper")))
@@ -256,6 +266,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(413, {"error": "too large"})
         return self.send(401, {"error": "wrong or missing token"})
 
+    def check(self):
+        """A CPU does one thing at a time: what nobody waits for any more would only delay the others."""
+        try:
+            if self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT):
+                return
+        except BlockingIOError:
+            return  # still there, silent
+        except OSError:
+            pass
+        raise Gone
+
     def do_GET(self):
         if self.path == "/health":
             return self.send(200, {"ok": True, "loaded": sorted(models.loaded)})
@@ -276,12 +297,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not text or len(text) > MAX_TEXT:
                     return self.send(400, {"error": f"input must be 1 to {MAX_TEXT} characters"})
                 speed = min(1.6, max(0.6, float(data.get("speed") or 1.0)))
-                return self.send(200, speak(text, resolve_voice(data.get("voice")), speed), "audio/wav")
+                return self.send(200, speak(text, resolve_voice(data.get("voice")), speed, self.check), "audio/wav")
             if self.path == "/v1/audio/transcriptions":
                 fields, audio = form(self.headers.get("Content-Type", ""), body)
                 if not audio:
                     return self.send(400, {"error": "missing file"})
-                return self.send(200, {"text": listen(audio, fields.get("language"), fields.get("prompt"), fields.get("quick") == "1")})
+                return self.send(200, {"text": listen(audio, fields.get("language"), fields.get("prompt"), fields.get("quick") == "1", self.check)})
+        except Gone:
+            self.close_connection = True
+            return
         except (ValueError, KeyError, json.JSONDecodeError) as error:
             return self.send(400, {"error": str(error)})
         except Exception as error:  # a broken model must not take the server down
