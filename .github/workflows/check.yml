@@ -50,5 +50,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/open-pokko/chirpatest
+            ghcr.io/open-pokko/chirp:latest
             ghcr.io/open-pokko/chirp:${{ github.sha }}
