@@ -38,6 +38,11 @@ except OSError:
     pass
 assert not model.exists(), "half a model must not be taken for a whole one"
 
+models = chirp.Models()
+models.single = True
+models.get("voice", object), models.get("ears", object)
+assert list(models.loaded) == ["ears"], f"when memory is short, one model at a time: {list(models.loaded)}"
+
 PORT = 8765
 folder = os.environ.get("CHIRP_DIR") or tempfile.mkdtemp()
 env = {**os.environ, "CHIRP_DIR": folder, "CHIRP_LISTEN": f"127.0.0.1:{PORT}", "CHIRP_TOKEN": "secret-token-123", "CHIRP_IDLE": "20"}

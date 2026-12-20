@@ -86,6 +86,21 @@ def fetch(url, target):
     return target
 
 
+def memory():
+    """What this machine, or the limit of this container, leaves us, in bytes."""
+    sizes = []
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            sizes.append(int(Path(path).read_text()))
+        except (OSError, ValueError):
+            pass  # no such file, or « max »: no limit
+    try:
+        sizes.append(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"))
+    except (AttributeError, ValueError, OSError):
+        pass  # Windows
+    return min(sizes, default=1 << 40)
+
+
 def give_back():
     """Python and the C library keep what they free, hundreds of MB here, unless asked to return it."""
     gc.collect()
@@ -101,11 +116,16 @@ class Models:
     def __init__(self):
         self.lock = threading.Lock()
         self.loaded = {}  # name -> [object, last used]
+        # A voice and two sizes of Whisper need about 1.5 GB together: with less than 3 GB, one at a time.
+        self.single = memory() < 3 << 30
         self.work = threading.Lock()  # one synthesis or transcription at a time: a CPU does not go faster with two
 
     def get(self, name, load):
         with self.lock:
             if name not in self.loaded:
+                if self.single and self.loaded:
+                    self.loaded.clear()
+                    give_back()
                 log("loading", name)
                 self.loaded[name] = [load(), 0]
             self.loaded[name][1] = time.time()
