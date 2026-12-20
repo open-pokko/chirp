@@ -4,9 +4,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import server as chirp
 
@@ -15,6 +18,24 @@ cut = chirp.pieces("x" * 600)
 assert "".join(cut) == "x" * 600 and max(map(len, cut)) <= 280, f"a text without spaces must be cut too: {[len(p) for p in cut]}"
 cut = chirp.pieces("1234567890 " * 100)
 assert max(map(len, cut)) <= 60, f"numbers are long to say, the pieces must be shorter: {[len(p) for p in cut]}"
+
+
+class HangsUp(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "1000")
+        self.end_headers()
+        self.wfile.write(b"half")
+
+
+downloads = HTTPServer(("127.0.0.1", 0), HangsUp)
+threading.Thread(target=downloads.serve_forever, daemon=True).start()
+model = Path(tempfile.mkdtemp()) / "model.onnx"
+try:
+    chirp.fetch(f"http://127.0.0.1:{downloads.server_port}/", model)
+except OSError:
+    pass
+assert not model.exists(), "half a model must not be taken for a whole one"
 
 PORT = 8765
 folder = os.environ.get("CHIRP_DIR") or tempfile.mkdtemp()

@@ -77,6 +77,9 @@ def fetch(url, target):
     with urllib.request.urlopen(url, timeout=60) as response, open(partial, "wb") as out:
         while chunk := response.read(1 << 20):
             out.write(chunk)
+        size = response.headers.get("Content-Length")
+        if size and out.tell() != int(size):
+            raise OSError(f"the download of {target.name} was cut short, try again")
     partial.rename(target)
     return target
 
