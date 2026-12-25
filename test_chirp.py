@@ -133,9 +133,13 @@ try:
     }.items():
         assert 400 <= status < 500, f"{what}: {status}"
 
-    time.sleep(55)
-    assert json.loads(urllib.request.urlopen(base + "/health").read())["loaded"] == [], "idle models must be dropped"
-    print(f"idle again: {memory('VmRSS')} MB", flush=True)
+    # Dropped after 20 idle seconds, at the server's next round, and the memory follows. Asking /health does not count as using them.
+    loaded = lambda: json.loads(urllib.request.urlopen(base + "/health").read())["loaded"]
+    t = time.time()
+    while (loaded() or memory("VmRSS") >= 450) and time.time() - t < 55:
+        time.sleep(1)
+    assert loaded() == [], "idle models must be dropped"
+    print(f"idle again after {time.time() - t:.0f}s: {memory('VmRSS')} MB", flush=True)
     assert memory("VmRSS") < 450, f"the memory must be given back too: {memory('VmRSS')} MB"
     print("All good")
 finally:
