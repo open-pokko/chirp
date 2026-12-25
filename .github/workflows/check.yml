@@ -26,7 +26,8 @@ jobs:
           path: models
           key: models-${{ hashFiles('server.py') }}
           restore-keys: models-
-      - run: docker build -t chirp .
+      # The published image already has the Python packages in it: they are installed again only when they change.
+      - run: docker build --cache-from ghcr.io/open-pokko/chirp:latest -t chirp .
       - run: mkdir -p models && docker run --rm --user "$(id -u)" -e CHIRP_DIR=/models -e HOME=/tmp -v "$PWD/models:/models" -v "$PWD/test_chirp.py:/app/test_chirp.py:ro" chirp python test_chirp.py
 
   # The ready-made image: docker run ghcr.io/open-pokko/chirp, nothing to build.
@@ -49,6 +50,8 @@ jobs:
         with:
           context: .
           push: true
+          cache-from: ghcr.io/open-pokko/chirp:latest
+          cache-to: type=inline
           tags: |
             ghcr.io/open-pokko/chirp:latest
             ghcr.io/open-pokko/chirp:${{ github.sha }}
